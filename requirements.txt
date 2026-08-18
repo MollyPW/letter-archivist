@@ -1,0 +1,11 @@
+# What the app cannot run without.
+Flask>=3.0
+Pillow>=10.0
+opencv-python-headless>=4.8
+pytesseract>=0.3.10
+reportlab>=4.0
+
+# Optional extras, installed separately by setup so that a failure here
+# cannot stop the app being set up:
+#   pillow-heif   read iPhone .HEIC photos
+#   anthropic     handwriting recognition via the Anthropic API

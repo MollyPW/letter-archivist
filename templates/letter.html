@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}{{ date_label }} — Letter Archivist{% endblock %}
+{% block content %}
+<div class="wide" style="margin:0 auto">
+
+<div class="row">
+  <a class="btn small" href="{{ url_for('index') }}">← Library</a>
+  <div class="spacer"></div>
+  {% if previous_id %}<a class="btn small" href="{{ url_for('letter_view', letter_id=previous_id) }}">← Earlier letter</a>{% endif %}
+  {% if next_id %}<a class="btn small" href="{{ url_for('letter_view', letter_id=next_id) }}">Later letter →</a>{% endif %}
+</div>
+
+<h1 style="margin-top:14px">{{ date_label }}</h1>
+<p class="sub">{{ letter.sender or '—' }} → {{ letter.recipient or '—' }} · {{ pages|length }} sheet{{ '' if pages|length == 1 else 's' }}</p>
+
+<form method="post" action="{{ url_for('letter_save', letter_id=letter.id) }}">
+
+<div class="card">
+  <h3>When was it sent?</h3>
+  <div class="grid cols-3">
+    <div class="field">
+      <label>Date</label>
+      <input type="text" name="date_typed" id="dateTyped" value="{{ date_typed }}"
+             placeholder="12 March 1944" autocomplete="off">
+      <p class="hint">Type it however you like: <code>12 March 1944</code>,
+        <code>March 1944</code>, <code>1944</code>, <code>3/12/44</code>.
+        What you type sets how exact the date is — a bare year is stored as a
+        year and never printed as a day. Leave it empty for undated.</p>
+    </div>
+    <div class="field">
+      <label>Where does that date come from?</label>
+      <select name="date_basis">
+        <option value="">— not recorded —</option>
+        {% for value, label in basis_choices %}
+          <option value="{{ value }}" {{ 'selected' if letter.date_basis == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <p class="hint">Printed under the heading in the finished volume, so a
+        reader knows whether the date is copied or worked out.</p>
+    </div>
+    <div class="field">
+      <label>Postmark, as it reads</label>
+      <input type="text" name="postmark" value="{{ letter.postmark }}"
+             placeholder="CAMP SHELBY MISS · MAR 13 1944">
+      <p class="hint">Type what the cancellation actually says, smudges and all.
+        It is printed with the letter.</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>As written on the letter</label>
+    <input type="text" name="date_display" value="{{ letter.date_display }}"
+           placeholder="e.g. Tues. eve, Mar 12/44">
+    <p class="hint">What the letter itself says, when that is not a proper date.
+      Printed alongside, so nothing your grandparents wrote is lost.</p>
+  </div>
+
+  {% if candidates %}
+  <p class="hint" style="margin-bottom:6px">Dates found in the text — click one to use it:</p>
+  <div class="row" id="candidates">
+    {% for candidate in candidates %}
+      <button type="button" class="btn small pick-date"
+              data-typed="{{ candidate.iso }}" data-text="{{ candidate.text }}">
+        {{ candidate.text }} <span class="hint" style="display:inline">→ {{ candidate.iso }}</span>
+      </button>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <input type="hidden" name="date_source" id="dateSource" value="{{ letter.date_source or 'manual' }}">
+</div>
+
+<div class="card">
+  <h3>Who and where</h3>
+  <div class="grid cols-3">
+    <div class="field"><label>From</label>
+      <input type="text" name="sender" value="{{ letter.sender }}" placeholder="Grandpa (Walter)"></div>
+    <div class="field"><label>To</label>
+      <input type="text" name="recipient" value="{{ letter.recipient }}" placeholder="Grandma (Ruth)"></div>
+    <div class="field"><label>Written at</label>
+      <input type="text" name="place" value="{{ letter.place }}" placeholder="Camp Shelby, Mississippi"></div>
+  </div>
+  <div class="field"><label>Short title (optional)</label>
+    <input type="text" name="title" value="{{ letter.title }}" placeholder="The letter about the storm"></div>
+  <div class="field"><label>Archivist's note — printed under the transcription</label>
+    <textarea name="notes" rows="2" style="font-family:inherit">{{ letter.notes }}</textarea></div>
+</div>
+
+<div class="row" style="margin-bottom:18px">
+  <button class="btn primary" type="submit">Save this letter</button>
+  {% if next_id %}<button class="btn" type="submit" name="next" value="{{ next_id }}">Save and go to the next</button>{% endif %}
+</div>
+
+<h2>Sheets</h2>
+
+{% for page in pages %}
+<div class="sheet" id="page-{{ page.id }}">
+  <div>
+    <img class="page zoom"
+         src="{{ url_for('img_page', name=page.processed_file or page.original_file) }}"
+         alt="Sheet {{ page.seq }}">
+    <div class="row" style="margin-top:10px">
+      <span class="pill grey">sheet {{ page.seq }}</span>
+      {% if page.ocr_status == 'ok' %}<span class="pill ok">read · {{ page.ocr_confidence }}%</span>
+      {% elif page.ocr_status == 'low_confidence' %}<span class="pill warn">check this</span>
+      {% elif page.ocr_status == 'manual' %}<span class="pill ok">edited by hand</span>
+      {% elif page.ocr_status == 'failed' %}<span class="pill warn">failed</span>
+      {% else %}<span class="pill grey">not read</span>{% endif %}
+      {% if page.ocr_engine %}<span class="hint">{{ page.ocr_engine }}</span>{% endif %}
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label>What is this image?</label>
+      <select name="kind_{{ page.id }}">
+        <option value="sheet" {{ 'selected' if page.kind == 'sheet' }}>A sheet of the letter</option>
+        <option value="envelope" {{ 'selected' if page.kind == 'envelope' }}>The envelope</option>
+        <option value="enclosure" {{ 'selected' if page.kind == 'enclosure' }}>An enclosure (photo, clipping, pressed flower)</option>
+      </select>
+      <p class="hint">Envelopes and enclosures are labelled as such in the
+        volume rather than being run in as letter text.</p>
+    </div>
+    <p class="hint" style="margin-top:6px">
+      <a href="{{ url_for('img_original', name=page.original_file) }}" target="_blank">View the untouched original</a>
+    </p>
+  </div>
+
+  <div>
+    <label>Transcription{% if page.kind == 'envelope' %} — the address and any endorsement{% endif %}</label>
+    <textarea name="text_{{ page.id }}" spellcheck="true">{{ page.ocr_text }}</textarea>
+    <p class="hint">Edit freely. Your wording always wins over the machine's.</p>
+  </div>
+</div>
+{% endfor %}
+
+</form>
+
+<h2>Sheet tools</h2>
+<div class="card">
+  <table>
+    <tr><th>Sheet</th><th>Read the text</th><th>Fix the image</th><th>Move</th><th></th></tr>
+    {% for page in pages %}
+    <tr>
+      <td>{{ page.seq }}</td>
+      <td>
+        <form method="post" action="{{ url_for('page_ocr', page_id=page.id) }}" class="row">
+          <select name="engine" style="width:auto">
+            <option value="auto">Automatic</option>
+            <option value="tesseract" {{ 'disabled' if not tesseract }}>Typed (Tesseract)</option>
+            <option value="claude" {{ 'disabled' if not claude }}>Handwriting (Claude)</option>
+          </select>
+          {% if page.ocr_status == 'manual' or (page.reviewed and page.ocr_text) %}
+            <button class="btn small" type="submit" name="force" value="1"
+                    onclick="return confirm('This sheet has a transcription you wrote or checked. Replacing it with the machine\'s reading cannot be undone. Go ahead?')">
+              Re-read (discards my text)</button>
+          {% else %}
+            <button class="btn small" type="submit">Read</button>
+          {% endif %}
+        </form>
+      </td>
+      <td>
+        <div class="row">
+          <form method="post" action="{{ url_for('page_rotate', page_id=page.id) }}">
+            <input type="hidden" name="degrees" value="90">
+            <button class="btn small" type="submit">Rotate ↻</button>
+          </form>
+          <form method="post" action="{{ url_for('page_reprocess', page_id=page.id) }}" class="row">
+            <select name="tone" style="width:auto">
+              <option value="auto">Gentle</option><option value="strong">Strong</option>
+              <option value="none">As shot</option>
+            </select>
+            <label style="text-transform:none;letter-spacing:0;margin:0;font-size:12px">
+              <input type="checkbox" name="auto_crop" style="width:auto"> crop</label>
+            <button class="btn small" type="submit">Redo</button>
+          </form>
+        </div>
+      </td>
+      <td>
+        <div class="row">
+          <form method="post" action="{{ url_for('page_move', page_id=page.id) }}" class="row">
+            <select name="letter_id" style="width:auto;max-width:180px">
+              {% for other in all_letters %}{% if other.id != letter.id %}
+                <option value="{{ other.id }}">{{ other.date_sent or 'undated' }} · {{ other.sender or other.title or ('#' ~ other.id) }}</option>
+              {% endif %}{% endfor %}
+            </select>
+            <button class="btn small" type="submit">Move</button>
+          </form>
+          {% if pages|length > 1 %}
+          <form method="post" action="{{ url_for('page_split', letter_id=letter.id, page_id=page.id) }}">
+            <button class="btn small" type="submit">Split out</button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+      <td>
+        <form method="post" action="{{ url_for('page_delete', page_id=page.id) }}"
+              onsubmit="return confirm('Remove this sheet from the archive?')">
+          <button class="btn small danger" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <div class="row" style="margin-top:14px">
+    <form method="post" action="{{ url_for('letter_ocr', letter_id=letter.id) }}" class="row">
+      <select name="engine" style="width:auto">
+        <option value="auto">Automatic</option>
+        <option value="tesseract" {{ 'disabled' if not tesseract }}>Typed (Tesseract)</option>
+        <option value="claude" {{ 'disabled' if not claude }}>Handwriting (Claude)</option>
+      </select>
+      <button class="btn" type="submit">Read every sheet of this letter</button>
+      <label style="text-transform:none;letter-spacing:0;margin:0;font-size:12px;color:var(--muted)">
+        <input type="checkbox" name="force" style="width:auto"
+               onchange="if(this.checked && !confirm('This will replace transcriptions you wrote or checked yourself. Are you sure?')) this.checked=false;">
+        including ones I corrected</label>
+    </form>
+    <div class="spacer"></div>
+    <form method="post" action="{{ url_for('letter_delete', letter_id=letter.id) }}"
+          onsubmit="return confirm('Delete this letter from the archive? The image files stay on disk.')">
+      <button class="btn small danger" type="submit">Delete this letter</button>
+    </form>
+  </div>
+</div>
+
+</div>
+
+<div class="lightbox" id="lightbox"><img src="" alt=""></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.pick-date').forEach(button => {
+  button.addEventListener('click', () => {
+    document.getElementById('dateTyped').value = button.dataset.typed;
+    const written = document.querySelector('input[name=date_display]');
+    if (!written.value) written.value = button.dataset.text;
+    const basis = document.querySelector('select[name=date_basis]');
+    if (!basis.value) basis.value = 'letter';
+    document.getElementById('dateSource').value = 'detected';
+  });
+});
+
+// Typing a transcription and then clicking one of the sheet tools would
+// throw the typing away, because those buttons navigate. Watch for it.
+(function guardUnsavedWork() {
+  const form = document.querySelector('form[action*="/save"]');
+  if (!form) return;
+  let dirty = false;
+  form.addEventListener('input', () => { dirty = true; });
+  form.addEventListener('submit', () => { dirty = false; });
+
+  window.addEventListener('beforeunload', event => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  // Anything outside the save form that would leave the page.
+  document.querySelectorAll('form:not([action*="/save"])').forEach(other => {
+    other.addEventListener('submit', event => {
+      if (dirty && !confirm(
+          'You have changes on this page that have not been saved yet. ' +
+          'Leaving now loses them. Continue anyway?')) {
+        event.preventDefault();
+      } else {
+        dirty = false;
+      }
+    });
+  });
+})();
+
+const lightbox = document.getElementById('lightbox');
+document.querySelectorAll('img.zoom').forEach(image => {
+  image.addEventListener('click', () => {
+    lightbox.querySelector('img').src = image.src;
+    lightbox.classList.add('on');
+  });
+});
+lightbox.addEventListener('click', () => lightbox.classList.remove('on'));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') lightbox.classList.remove('on');
+});
+</script>
+{% endblock %}

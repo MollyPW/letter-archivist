@@ -1,0 +1,814 @@
+===============================================================================
+LETTER ARCHIVIST
+How to turn a box of family letters into one searchable PDF
+===============================================================================
+
+Written for Windows. Nothing here assumes you have used a command line before.
+
+If you read only one page, read PART 3: THE DAILY ROUTINE. That is the loop
+you will repeat for every letter, and everything else is either setup you do
+once or a detail you can come back to.
+
+
+-------------------------------------------------------------------------------
+CONTENTS
+-------------------------------------------------------------------------------
+
+  PART 1   What this does, and what you end up with
+  PART 2   One-time setup
+  PART 3   The daily routine
+  PART 4   Photographing and scanning the letters
+  PART 5   Dates, postmarks and envelopes
+  PART 6   Handwriting
+  PART 7   Building the PDF
+  PART 8   Looking after the archive
+  PART 9   If something goes wrong
+  PART 10  For anyone who wants to change the tool
+
+
+===============================================================================
+PART 1   WHAT THIS DOES, AND WHAT YOU END UP WITH
+===============================================================================
+
+You photograph or scan each letter. The app cleans up the images, reads the
+text off them, lets you correct that text and record who wrote what to whom
+and when, and then binds the whole collection into a single PDF.
+
+The finished PDF has two halves:
+
+  PART ONE   Every letter as clean, readable, searchable type, in date order.
+             Under each heading is a line like:
+
+                 Original: Plate 12, page 143
+
+             Click it and you land on the photograph of that letter. If the
+             letter runs to more than one sheet, a small marker appears in the
+             text at each turn of the page, citing the page the next sheet is
+             on.
+
+  PART TWO   A photograph of every sheet, one per page, in the same order.
+             Each carries a line pointing back:
+
+                 Transcription: page 18
+
+So a reader who doubts a word can always go and look at the handwriting, and
+get back again in one click.
+
+Under each letter's heading, the volume also states where its date came from
+-- the letter, the postmark, the envelope, or your own reasoning -- with the
+postmark printed as it reads. A reader can tell a copied fact from a
+deduction without having to ask you. The page numbers printed at the bottom of each
+page are the same numbers your PDF reader shows in its page box, so a citation
+can be typed straight in.
+
+Both halves are searchable. The transcriptions obviously so. The photographs
+have an invisible layer of recognised text sitting exactly over the ink, so
+Ctrl+F finds words in the scans too.
+
+Nothing leaves your computer, with one exception, which is handwriting
+recognition (PART 6). That is off unless you switch it on.
+
+Your original photographs are never modified. The app copies them into the
+archive, works on the copies, and leaves the originals alone forever. If you
+ever decide the cleanup was too aggressive, you can redo it from the untouched
+original at any time.
+
+
+===============================================================================
+PART 2   ONE-TIME SETUP
+===============================================================================
+
+You need to install two things: Python (which runs the app) and Tesseract
+(which reads typed pages). Both are free. Budget twenty minutes.
+
+-------------------------------------------------------------------------------
+STEP 1   INSTALL PYTHON
+-------------------------------------------------------------------------------
+
+  1. Go to    https://www.python.org/downloads/windows/
+  2. Click the big yellow "Download Python 3.x" button.
+  3. Run the file you downloaded.
+  4. ** On the very first screen, tick the box that says
+       "Add python.exe to PATH" **
+     This matters. If you miss it, the app will not find Python and you will
+     have to run the installer again.
+  5. Click "Install Now" and wait. Close the installer when it finishes.
+
+-------------------------------------------------------------------------------
+STEP 2   INSTALL TESSERACT (reads typed and typewritten pages)
+-------------------------------------------------------------------------------
+
+  1. Go to    https://github.com/UB-Mannheim/tesseract/wiki
+  2. Download the Windows installer near the top of that page
+     (the file is named something like tesseract-ocr-w64-setup-5.x.x.exe).
+  3. Run it and accept every default. In particular, let it install to
+        C:\Program Files\Tesseract-OCR
+     The app looks there automatically.
+
+  Note: Tesseract reads typed and typewritten pages very well. It cannot read
+  cursive handwriting. See PART 6 for that.
+
+-------------------------------------------------------------------------------
+STEP 3   SET UP THE APP
+-------------------------------------------------------------------------------
+
+  1. Put the letter-archivist folder somewhere sensible. The safest
+     choice is the root of your C: drive:
+
+        C:\letter-archivist
+
+     Do not leave it inside a zip file -- unzip it first.
+
+     A word on OneDrive: if your Documents folder is synced to OneDrive,
+     setup can fail there, because OneDrive keeps files as placeholders
+     rather than real files until they are opened. The app copes with
+     this now, but C:\letter-archivist avoids the question entirely.
+     Your ARCHIVE -- the letters themselves -- can still live in
+     OneDrive, and PART 8 explains why you might want it to.
+
+  2. Double-click        setup-windows.bat
+
+     A black window opens and installs what the app needs. It takes a few
+     minutes the first time. It will ask one question:
+
+        "Install handwriting recognition support?"
+
+     Answer y if you have handwritten letters and are willing to use the
+     Anthropic API (PART 6). Answer n, or just press Enter, otherwise. You
+     can change your mind later by running setup again.
+
+     Two things you may see, neither of which is a problem:
+
+       "A private environment could not be created in this folder"
+           Setup wanted to keep the app's libraries in their own corner.
+           Some Windows setups will not allow it. Setup installs them for
+           your user account instead and carries on. The app is unaffected.
+
+       "Could not install: reading iPhone .HEIC photos directly"
+           One optional extra did not install. Everything else works; set
+           your iPhone to take JPEGs (PART 4) and carry on.
+
+  3. When it says "Setup finished", close the window.
+
+     IF SETUP STOPS WITH AN ERROR: double-click diagnose.bat. It writes
+     diagnostic-report.txt in the same folder, which says in plain words
+     what is wrong -- whether Python is the Microsoft Store placeholder,
+     whether the folder is inside OneDrive, whether the folder can be
+     written to at all. PART 9 lists what to do about each.
+
+-------------------------------------------------------------------------------
+STEP 4   START THE APP
+-------------------------------------------------------------------------------
+
+  Double-click          Start-Letter-Archivist.bat
+
+  A black window opens and stays open, and your browser opens at
+
+        http://127.0.0.1:5000
+
+  That black window IS the app. Leave it open while you work. Closing it
+  stops the app. There is nothing to log in to and no account to make.
+
+  If your browser does not open by itself, type that address into it yourself.
+
+-------------------------------------------------------------------------------
+STEP 5   FILL IN SETTINGS ONCE
+-------------------------------------------------------------------------------
+
+  Click "Settings" at the top of the page and set:
+
+    Title on the front page   e.g. "The Letters of Walter and Ruth"
+    Subtitle                  e.g. "Correspondence, 1942-1946"
+    Compiled by               your name
+    Archive folder            leave blank unless you want it somewhere
+                              specific. See PART 8 before you decide.
+
+  Check that Tesseract shows a green "working" badge. If it says "not found",
+  see PART 9.
+
+
+===============================================================================
+PART 3   THE DAILY ROUTINE
+===============================================================================
+
+This is the whole workflow. Repeat it a few letters at a time; it goes faster
+than you expect once you have a rhythm.
+
+  1. PHOTOGRAPH one letter. If it is a four-sheet letter, take four photos.
+     (PART 4 has advice on doing this well. Doing it well saves you far more
+     time later than it costs now.)
+
+  2. GET THE PHOTOS ONTO THE COMPUTER. Phone: sync, AirDrop, email, or a
+     cable. Scanner: it saves them to a folder already.
+
+  3. ADD THEM. On the library page, drag the images onto the dashed box, or
+     click to browse for them.
+
+     Set "How should these be grouped?":
+
+        Each image is a separate letter    -- for a batch of one-page letters
+        All of these images are one letter -- for the sheets of ONE letter
+
+     The safest habit: add ONE letter at a time using the second option. Then
+     the grouping is never wrong.
+
+     Leave "Find and straighten the sheet" ticked for phone photos. Untick it
+     for flatbed scans that are already cropped square.
+
+     Click "Add and read the text". You get a progress bar while the images
+     are straightened and read; you can leave that page and carry on, and the
+     work continues.
+
+     Fifty or so images at a time is comfortable. There is no limit on how
+     many batches you add.
+
+  4. OPEN THE LETTER and do three things:
+
+     a) Type the date, and record where you got it from -- the letter, the
+        postmark, the envelope, or your own reasoning. See PART 5.
+
+     b) Fill in From, To, and Written at. Be consistent with names -- decide
+        once whether he is "Walter" or "Grandpa Walter" and stick to it.
+
+     c) Read the transcription against the image and fix it. The image is on
+        the left, the text on the right. Click the image to enlarge it.
+
+        This is the real work of the archive, and it is worth doing properly.
+        What you type here is what your family will read in fifty years.
+        Anything you type wins over the machine's version permanently.
+
+  5. SAVE. Use "Save and go to the next" to move straight on.
+
+  6. WHEN YOU HAVE DONE A BATCH, click "Review" in the top bar. It lists
+     every sheet the machine was unsure of, failed on, or has not read. Work
+     that list down to nothing. Opening a sheet, correcting it and saving
+     marks it checked and removes it from the list.
+
+  7. BUILD THE PDF whenever you like -- see PART 7. Building is quick and
+     harmless, so build early and often to see how it is coming along. It
+     never changes your data; it just writes a new file.
+
+You do not have to do the collection in order, and you do not have to finish
+in one sitting. Everything is saved the moment you click Save. Close the app
+and come back next week; it will all be there.
+
+
+===============================================================================
+PART 4   PHOTOGRAPHING AND SCANNING THE LETTERS
+===============================================================================
+
+The quality of the images decides the quality of everything downstream. Ten
+minutes of care here saves hours of correcting text later.
+
+IF YOU ARE USING A PHONE
+
+  * Daylight, near a window, but NOT in direct sun. Direct sun makes hard
+    shadows and blows out the paper.
+  * Turn the flash OFF. Flash produces a hot white spot and hides the ink.
+  * Put the letter on a dark, plain surface -- a dark tea towel, a piece of
+    dark card, a wooden table. The app finds the edges of the sheet by
+    contrast with the background. White paper on a white table is the one
+    thing that defeats it.
+  * Hold the phone directly above the middle of the sheet, not at an angle.
+    A slight tilt is fine and will be corrected; a steep angle is not.
+  * Fill the frame with the sheet, leaving a small margin all round.
+  * Take the photo, then look at it before moving on. If you cannot read a
+    word on your phone screen, no software will read it either.
+  * One sheet per photo. Do not photograph two sheets side by side.
+  * If the letter is folded, flatten it under a book for an hour first.
+  * BOTH SIDES. If there is writing on the back, that is another sheet.
+    Photograph it and add it to the same letter.
+
+IF YOU ARE USING A FLATBED SCANNER
+
+  * Scan at 300 dpi. 400 is better for faint pencil. Above 600 you get very
+    large files and no more readable text.
+  * Scan in colour, not black-and-white, even for plain ink. Colour keeps
+    the paper tone, the ink colour, and any pencil annotations, and it gives
+    the recognition more to work with.
+  * Save as JPEG or TIFF. Both are fine.
+  * Untick "Find and straighten the sheet" when you add scans, since the
+    scanner has already cropped them.
+
+NAMING FILES
+
+  Not required, but it helps: name the files so they sort in reading order,
+  e.g. 1944-03-12_sheet1.jpg, 1944-03-12_sheet2.jpg. The app sorts files
+  naturally, so sheet2 comes before sheet10, not after it.
+
+ENVELOPES, POSTCARDS, TELEGRAMS
+
+  Photograph the envelope and add it to the same letter as an extra sheet,
+  then set "What is this image?" to "The envelope" on the letter page. It
+  carries the postmark, which is often the only reliable date you will get.
+  PART 5 covers this properly.
+
+  Photograph the back of the envelope too if anything is written there.
+  Postcards have writing on both sides -- two images, one letter.
+
+FORMATS THE APP ACCEPTS
+
+  .jpg  .jpeg  .png  .tif  .tiff  .bmp  .webp  and .heic/.heif from iPhones
+  (HEIC needs the extra package pillow-heif: see PART 9).
+
+
+===============================================================================
+PART 5   DATES, POSTMARKS AND ENVELOPES
+===============================================================================
+
+Dates put the collection in order, so this part is worth reading properly.
+You can type every date in by hand; nothing is ever dated automatically
+without you confirming it.
+
+-------------------------------------------------------------------------------
+TYPING A DATE
+-------------------------------------------------------------------------------
+
+  Type it however it comes naturally. All of these work:
+
+        12 March 1944          March 12, 1944         12 Mar 1944
+        3/12/44                1944-03-12             March 1944
+        1944                   1944-03
+
+  WHAT YOU TYPE DECIDES HOW EXACT THE DATE IS. This is the important bit:
+
+        "12 March 1944"   ->  an exact day, printed "12 March 1944"
+        "March 1944"      ->  a month, printed "March 1944"
+        "1944"            ->  a year, printed "1944"
+        (left empty)      ->  undated
+
+  A month-only date is stored behind the scenes as the first of that month
+  so it sorts into the right place, but it is never PRINTED as a day. You
+  will not find an invented 1st of March anywhere in the finished volume.
+
+  Two-digit years are read as 20th century: 3/12/44 is 1944, not 2044.
+  Slashed dates are read the American way, month first.
+
+  If you type something the app cannot read -- "one wet Tuesday" -- it says
+  so and leaves the letter as it was rather than guessing or wiping what
+  was there.
+
+-------------------------------------------------------------------------------
+WHERE THE DATE CAME FROM
+-------------------------------------------------------------------------------
+
+  Next to the date is "Where does that date come from?". Fill it in. It is
+  the difference between a fact and a deduction, and it gets printed under
+  the letter's heading in the finished volume so a reader knows which one
+  they are looking at:
+
+        Written on the letter         ->  "Dated from the letter"
+        Postmark on the envelope      ->  "Dated from the postmark"
+        Written on the envelope       ->  "Dated from the envelope"
+        Worked out from the contents  ->  "Date inferred"
+        Another source                ->  "Date from another source"
+
+  If you have envelopes for most of your letters, "Postmark on the envelope"
+  will be your usual answer. Remember that a postmark is the date the letter
+  was POSTED, which is usually the day it was written or the day after --
+  close enough for ordering, and honest, because the volume says where the
+  date came from.
+
+-------------------------------------------------------------------------------
+THE POSTMARK ITSELF
+-------------------------------------------------------------------------------
+
+  There is a field for the postmark as it reads. Type what the cancellation
+  actually says, including the town and the smudges:
+
+        CAMP SHELBY MISS. · MAR 13 1944
+        MARIETTA OHIO · APR 4 1944 · 6 PM
+
+  It is printed with the letter. Half-legible postmarks are worth recording
+  exactly as they are -- a future reader with better eyes, or a postal
+  historian, may get more out of them than you can.
+
+  "As written on the letter" is a separate field, for what the letter itself
+  says when that is not a proper date: "Tues. eve", "Christmas 1943",
+  "the 3rd". Both are printed, so nothing your grandparents wrote is lost.
+
+-------------------------------------------------------------------------------
+THE ENVELOPE AS AN IMAGE
+-------------------------------------------------------------------------------
+
+  Photograph the envelope and add it to the same letter as an extra sheet.
+  Then, on the letter page, set "What is this image?" to "The envelope".
+
+  That does three things:
+
+    * the plate is labelled "envelope" rather than "sheet 3 of 3"
+    * in the transcription, the address is set smaller and indented, so it
+      does not read as though it were part of the letter
+    * a marker in the text points at the page the envelope is on
+
+  Use "An enclosure" the same way for photographs, clippings, pressed
+  flowers, locks of hair, and anything else that came in the envelope.
+
+  Do photograph the envelope even when you have already typed the postmark
+  in. The handwriting on the front, the return address, the stamps and the
+  censor's marks are all part of the record.
+
+-------------------------------------------------------------------------------
+THE CATALOGUE -- TYPING IN A WHOLE PILE AT ONCE
+-------------------------------------------------------------------------------
+
+  Click "Catalogue" in the top bar. Every letter is one row: date, where the
+  date came from, postmark, from, to, written at. This is the screen for
+  sitting down with the envelopes and working straight down the page.
+
+    * Press Enter in any box to jump to the same box in the next row, the
+      way a spreadsheet behaves. Tab moves across.
+    * "Fill down" copies the first row's value into every row beneath it.
+      When a whole batch is Walter to Ruth, from Camp Shelby, dated from the
+      postmark, that is three clicks for the entire batch.
+    * Nothing is saved until you press "Save the catalogue", so you can work
+      through the whole list and commit it in one go.
+    * Anything it could not read is reported by name afterwards, and those
+      letters are left exactly as they were.
+
+  The thumbnail at the start of each row is there so you can tell which
+  letter you are on without opening it.
+
+-------------------------------------------------------------------------------
+IF YOU ALREADY KEEP A LIST SOMEWHERE ELSE
+-------------------------------------------------------------------------------
+
+  Many people have a spreadsheet or a notebook of dates already. You do not
+  have to retype it.
+
+    1. On the Catalogue page, click "Download as a spreadsheet". You get a
+       CSV with a row per letter and the image filename in the first column.
+    2. Open it in Excel and fill in the columns -- date, date_basis,
+       postmark, sender, recipient, place.
+    3. Click "Import a filled-in spreadsheet" and choose your file.
+
+  Rows are matched to letters by the image filename, so as long as the
+  first column is left alone the rest can be filled in any order. Rows that
+  match nothing are listed back to you rather than being quietly dropped.
+  Only the columns you fill in are changed; blank cells leave what is
+  already there alone.
+
+  The accepted column names are flexible: "date" or "sent"; "sender" or
+  "from"; "recipient" or "to"; "place" or "written_at"; "date_basis",
+  "basis" or "date_from".
+
+-------------------------------------------------------------------------------
+DATING AN UNDATED LETTER
+-------------------------------------------------------------------------------
+
+  Undated letters sort to the end of the collection rather than being
+  guessed at, so they are easy to find and work on last.
+
+  When you do date one by reasoning -- from what is being replied to, from
+  the weather, from a birth or a death or a piece of news -- set "Worked out
+  from the contents" and write your reasoning in the archivist's note. It is
+  printed under the transcription. A future reader will want to know how you
+  arrived at it, and honestly, so will you in five years.
+
+
+===============================================================================
+PART 6   HANDWRITING
+===============================================================================
+
+Tesseract cannot read cursive. Nothing free and offline can, reliably. You
+have two options for handwritten letters.
+
+OPTION A -- TYPE THEM YOURSELF
+
+  Perfectly respectable, and what archivists did for a century. Open the
+  letter, read the image, type into the transcription box. You will do
+  perhaps three or four letters an hour. The result is the most accurate
+  version that will ever exist.
+
+OPTION B -- LET CLAUDE READ THEM, THEN CORRECT IT
+
+  The app can send a page image to Anthropic's API and get a transcription
+  back. It is good at old handwriting -- not perfect, but usually much faster
+  to correct than to type from scratch.
+
+  To switch it on:
+
+    1. Make an account at https://console.anthropic.com
+    2. Add a small amount of credit. Pages cost a fraction of a cent each;
+       a thousand-page collection is a few dollars.
+    3. Create an API key and copy it.
+    4. In the app: Settings -> Anthropic API key -> paste -> Save.
+    5. If you answered "n" during setup, run setup-windows.bat again and
+       answer "y" this time, so the extra package gets installed.
+
+  How it decides which pages to send:
+
+    "Automatic" runs Tesseract first. If Tesseract comes back with almost no
+    words, or words it has little confidence in, the page is treated as
+    handwriting and sent to Claude. Typed pages never leave your computer.
+    You can also force either engine for a single sheet from the sheet tools
+    at the bottom of the letter page.
+
+  WHAT THIS MEANS FOR PRIVACY
+
+    This is the only feature that sends anything anywhere. When it is on,
+    images of the pages it cannot otherwise read are uploaded to Anthropic's
+    API for transcription. If that is not acceptable for your family's
+    letters, leave the key blank and use Option A. Everything else in this
+    app -- the cleanup, Tesseract, the PDF -- runs entirely on your computer,
+    offline.
+
+  ALWAYS CHECK THE RESULT
+
+    Machine-read handwriting is always put in the Review queue, never marked
+    done. Read it against the image. It will get names, places and unusual
+    words wrong, and it is confident when it is wrong.
+
+CONVENTIONS WORTH KEEPING
+
+  [illegible]      a word you genuinely cannot read
+  [Tuesday?]       your best guess at an unclear word
+  [margin]         text written sideways up the margin
+  [torn]           text lost to damage
+
+  These are what the machine uses too, so the finished volume reads
+  consistently.
+
+
+===============================================================================
+PART 7   BUILDING THE PDF
+===============================================================================
+
+  1. On the library page, click "Build the archive PDF".
+  2. A progress page appears. A few hundred sheets take a couple of minutes.
+  3. When it finishes, click "Get the PDF". Files are also listed under
+     "PDFs" in the top bar, and live in the "output" folder of your archive.
+
+  Each build is a new file stamped with the date, so old versions are never
+  overwritten. Build as often as you like.
+
+  WHAT TO CHECK IN THE FINISHED PDF
+
+    * Open it and click a citation line under a transcription heading. You
+      should land on the photograph of that letter.
+    * Click "Transcription: page N" at the top of a photograph. You should
+      land back on the text.
+    * Press Ctrl+F and search for a word you know is in a handwritten letter.
+      If it is in your transcription, it will be found in Part One.
+    * Check the Contents page: the numbers in the last two columns are links.
+    * Open the bookmarks panel (the ribbon icon in most readers) for a
+      clickable list of every letter and plate.
+
+  If a citation says "page --" instead of a number, that letter has no images
+  attached. Delete the empty entry or add its images.
+
+  SIZE
+
+    Expect roughly half a megabyte per sheet. Four hundred sheets makes a PDF
+    of about 200 MB, which is fine to open but too big to email. To share it,
+    put it in Dropbox/Google Drive and send the link, or build a smaller
+    volume for one branch of the family.
+
+
+===============================================================================
+PART 8   LOOKING AFTER THE ARCHIVE
+===============================================================================
+
+WHERE EVERYTHING LIVES
+
+  The app picks a folder the first time it starts and tells you which one
+  in the black window -- look for the "Archive folder" line. It is usually
+
+      C:\Users\<you>\Documents\LetterArchive
+
+  but if Documents has been moved into OneDrive, which Windows 11 often
+  does, that path can be left pointing at nothing, and the app will use
+
+      C:\Users\<you>\LetterArchive
+
+  instead. Whichever it picks, it says so and it stays there.
+
+  The app deliberately avoids putting your archive inside a OneDrive
+  folder on its own initiative. Whether OneDrive is on, paused or
+  unlinked changes from one month to the next, and an archive of
+  irreplaceable letters should not quietly depend on that. If you WANT it
+  synced -- and there is a good case for it, see BACKUPS below -- set the
+  archive folder to a OneDrive path in Settings. That is a decision worth
+  making on purpose.
+
+  Inside it:
+
+      originals\      your images, byte for byte as they came off the camera.
+                      NEVER edited. This is the irreplaceable part.
+      processed\      the cleaned-up copies the app made
+      thumbnails\     small previews for the library page
+      output\         the PDFs you have built
+      archive.db      the catalogue: dates, names, transcriptions
+
+BACKUPS -- PLEASE DO THIS
+
+  The letters are the originals; this folder is your only digital copy of
+  work you cannot easily do twice. Two suggestions, do both:
+
+    1. Put the archive folder inside OneDrive, Dropbox or Google Drive, so
+       it syncs off the machine continuously. Set this in Settings ->
+       Archive folder, before you start adding letters.
+
+    2. Copy the whole folder to a USB drive every so often and keep it
+       somewhere else -- another house, ideally.
+
+  A hard drive failure with no backup would cost you every transcription you
+  have typed. It takes two minutes to prevent.
+
+GETTING YOUR WORK OUT OF THE APP
+
+  At the bottom of the library page:
+
+      All transcriptions (.txt)   every letter as plain text
+      Catalogue (.csv)            a spreadsheet of dates, names, sheets
+      Everything (.json)          the complete data, for another program
+
+  Export occasionally and keep the files with your backups. Plain text will
+  still open in a hundred years, whatever happens to this app.
+
+MOVING TO A NEW COMPUTER
+
+  Install Python and Tesseract on the new machine, copy the letter-archivist
+  folder and the archive folder across, run setup-windows.bat once, and point
+  Settings -> Archive folder at wherever you put it.
+
+
+===============================================================================
+PART 9   IF SOMETHING GOES WRONG
+===============================================================================
+
+FIRST: RUN diagnose.bat
+    Whatever the problem is, double-click diagnose.bat before anything
+    else. It writes diagnostic-report.txt next to the app, testing each
+    thing that can go wrong and saying which one did. Most of the entries
+    below are quicker to identify from that report than by guessing.
+
+"Python was not found"
+    Python is not installed, or the "Add python.exe to PATH" box was not
+    ticked. Run the Python installer again, choose "Modify", and make sure
+    that option is on. Or reinstall from scratch and tick it this time.
+
+Setup says "The system cannot find the file specified: ...\.venv"
+    Windows would not let a private environment be created in that folder.
+    The current version of setup treats this as a shrug and carries on --
+    if you are seeing it stop, you have an older copy.
+
+    Either way, the reliable fix is to move the whole letter-archivist
+    folder to C:\letter-archivist and run setup-windows.bat again. The
+    usual cause is OneDrive syncing your Documents folder.
+
+Setup runs but the app will not start
+    Run diagnose.bat. The "libraries the app needs" section shows which
+    of them is missing. Running setup-windows.bat again usually installs
+    whatever failed the first time.
+
+The browser says "can't reach this page"
+    The app is not running. Double-click Start-Letter-Archivist.bat and wait
+    for the black window to say it has started. Read the address in that
+    window before typing it: if port 5000 was already busy -- usually because
+    a second copy of the app is open -- it quietly moves to 5001 and tells
+    you so.
+
+"Tesseract not found" in Settings
+    Install it (PART 2, step 2). If it is installed somewhere unusual, find
+    tesseract.exe in File Explorer, copy the full path from the address bar,
+    add \tesseract.exe to the end, and paste that into Settings.
+
+Text recognition returns nonsense on a typed page
+    Almost always the image. Look at it: is it blurry, dark, or at a steep
+    angle? Rephotograph it. Or use the sheet tools: "Redo" with cleanup set
+    to Strong, then read it again.
+
+The app will not start: "could not open its archive folder"
+    The folder set in Settings is not reachable. If your archive is on a
+    USB or network drive, plug it in and start the app again -- your
+    letters are fine and nothing has been moved.
+
+    To go back to the default folder, open settings.json next to the app
+    in Notepad and change the archive_dir line to read
+
+        "archive_dir": "",
+
+    then start the app again. It will pick a folder that works and tell
+    you which one.
+
+The app cut off part of a page, or cropped the wrong thing
+    Page detection was fooled -- usually by a light background. Use "Redo"
+    with the crop box unticked; you get the whole photo, uncropped. Better
+    still, rephotograph it on a dark surface.
+
+A page is sideways or upside down
+    Use "Rotate" in the sheet tools, as many times as needed, then read the
+    text again.
+
+"'...' was not recognised as a date"
+    The app could not read what you typed, so it left the letter as it was.
+    Use one of the forms in PART 5: 12 March 1944, March 1944, or 1944. If
+    you genuinely cannot date it, leave the box empty and put what you know
+    in the archivist's note.
+
+A spreadsheet import says rows "matched no image"
+    The image_file column does not match anything in the archive. Download
+    the template fresh from the Catalogue page and fill that in rather than
+    typing filenames by hand -- the app adds a short code to the end of each
+    filename when it takes the image in, and the template already has the
+    right names.
+
+The envelope's address is running into the letter text
+    The image is still marked as a sheet. Open the letter and set "What is
+    this image?" to "The envelope", then build again.
+
+Two sheets ended up as separate letters
+    On the library page, tick both, then click "Join selected letters into
+    one". Their sheets are combined in order.
+
+One letter should be two
+    Open it and click "Split out" next to the sheet that belongs elsewhere.
+
+iPhone .HEIC photos are rejected
+    Setup installs a reader for these, so they normally just work -- the
+    black window says "HEIC photos: readable" at startup. If it says they
+    need pillow-heif, open a Command Prompt in the letter-archivist folder
+    and run
+
+        .venv\Scripts\python.exe -m pip install pillow-heif
+
+    Or set your iPhone to "Most Compatible" (Settings -> Camera -> Formats)
+    so it takes JPEGs instead.
+
+"Something is already running"
+    A recognition or build job is in progress. Click "Progress" and wait for
+    it to finish.
+
+The PDF is enormous
+    That is normal for a lot of sheets -- roughly half a megabyte each. Share
+    it by link rather than email.
+
+Handwriting recognition fails with an error about a key
+    Check the key is pasted into Settings with no spaces at either end, and
+    that the account has credit. If the error mentions "anthropic", run
+    setup-windows.bat again and answer y to the handwriting question.
+
+The app refuses to re-read a sheet
+    That is deliberate. Once you have typed or checked a transcription, the
+    machine will not overwrite it -- twenty minutes of your reading is worth
+    more than two seconds of its guessing. If you genuinely want the machine's
+    version back, the button on that sheet says "Re-read (discards my text)",
+    and the whole-letter version has a tick box beside it.
+
+I closed the window while images were being cleaned up
+    Nothing is lost -- the photographs went to disk before any processing
+    started. The library page will offer "Finish cleaning them up". Click it.
+
+A page says "Something went wrong"
+    It also prints the technical reason. Copy that line before going back;
+    with it, most problems in this list are identifiable in a minute. Your
+    archive is untouched -- the images and the catalogue are files on disk.
+
+Something else
+    The black window shows what went wrong, in plain text, at the bottom.
+    Copy that text -- it is the single most useful thing to have when asking
+    anyone for help.
+
+
+===============================================================================
+PART 10   FOR ANYONE WHO WANTS TO CHANGE THE TOOL
+===============================================================================
+
+It is a small Python program. The pieces:
+
+    app.py                    the web pages and what the buttons do
+    archivist/config.py       settings and folder locations
+    archivist/db.py           the SQLite catalogue
+    archivist/images.py       page detection, deskew, contrast
+    archivist/ocr.py          Tesseract and Claude
+    archivist/dates.py        reading and parsing dates, and provenance
+    archivist/pdfbuild.py     the finished volume, citations and all
+    templates/                the pages you see
+    tools/setup.py            what setup-windows.bat actually does
+    tools/diagnose.py         the diagnostic report
+    tools/                    sample letters and the test suite
+
+To check nothing is broken after a change:
+
+    .venv\Scripts\python.exe tools\test_end_to_end.py
+
+That builds a complete throwaway archive from generated sample letters and
+asserts a hundred-odd things about it, including that every citation in the PDF
+links to the page it names, that a bare year is never printed as a day, and
+that an unreadable typed date leaves the existing one alone. It should print
+"0 failed".
+
+To try the app without any real letters:
+
+    .venv\Scripts\python.exe tools\make_sample_letters.py sample_letters
+
+then add the images it writes.
+
+Ideas worth building, if you are looking for somewhere to start: a people
+index at the back of the PDF, place names as a map, EPUB output, or a
+side-by-side reading view with the image and text on facing pages.
+
+The project is MIT licensed. Use it, change it, pass it on.
+
+===============================================================================

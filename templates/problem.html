@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Letter Archivist{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="card">
+  <p style="margin-top:0">{{ detail }}</p>
+  {% if technical %}
+    <p class="hint" style="margin-bottom:6px">What actually happened:</p>
+    <p><code>{{ technical }}</code></p>
+    <p class="hint">If you want help with this, copy that line — plus anything
+      printed in the black window — into your note. It is the most useful thing
+      to have. PART 9 of INSTRUCTIONS.txt covers the common causes.</p>
+  {% endif %}
+  <div class="row" style="margin-top:16px">
+    <a class="btn primary" href="{{ back }}">Back to the library</a>
+    <a class="btn" href="{{ url_for('settings_view') }}">Settings</a>
+  </div>
+</div>
+{% endblock %}

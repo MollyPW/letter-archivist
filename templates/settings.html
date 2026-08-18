@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Settings — Letter Archivist{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="sub">These are saved in <code>settings.json</code> next to the app.</p>
+
+<form method="post">
+<div class="card">
+  <h3>The volume</h3>
+  <div class="field"><label>Title on the front page</label>
+    <input type="text" name="collection_title" value="{{ settings.collection_title }}"
+           placeholder="The Letters of Walter and Ruth"></div>
+  <div class="field"><label>Subtitle</label>
+    <input type="text" name="collection_subtitle" value="{{ settings.collection_subtitle }}"
+           placeholder="Correspondence, 1942–1946"></div>
+  <div class="field"><label>Compiled by</label>
+    <input type="text" name="compiled_by" value="{{ settings.compiled_by }}"></div>
+</div>
+
+<div class="card">
+  <h3>Where the archive is kept</h3>
+  <div class="field">
+    <label>Archive folder</label>
+    <input type="text" name="archive_dir" value="{{ settings.archive_dir }}"
+           placeholder="{{ archive_dir }}">
+    <p class="hint">Currently using <code>{{ archive_dir }}</code>. Leave blank for the default.
+      Point it at a folder inside OneDrive or Dropbox if you want it backed up automatically.
+      Everything lives here: originals, cleaned images, the database and the finished PDFs.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Typed pages — Tesseract</h3>
+  <p class="hint" style="margin-bottom:10px">
+    Status: {% if tesseract %}<span class="pill ok">working</span>
+    {% else %}<span class="pill warn">not found</span>{% endif %}
+    {% if tesseract_found %} · found at <code>{{ tesseract_found }}</code>{% endif %}
+  </p>
+  <div class="field">
+    <label>Path to tesseract.exe</label>
+    <input type="text" name="tesseract_path" value="{{ settings.tesseract_path }}"
+           placeholder="C:\Program Files\Tesseract-OCR\tesseract.exe">
+    <p class="hint">Leave blank and the app will look in the usual places. Free and offline —
+      it never sends anything anywhere.</p>
+  </div>
+  <div class="field">
+    <label>Treat pages below this confidence as handwriting</label>
+    <input type="number" name="handwriting_confidence_threshold" min="0" max="100"
+           value="{{ settings.handwriting_confidence_threshold }}">
+    <p class="hint">70 is a sensible default. Raise it if typed pages are slipping through unread.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Handwriting — Claude</h3>
+  <p class="hint" style="margin-bottom:10px">
+    Status: {% if claude %}<span class="pill ok">ready</span>
+    {% else %}<span class="pill grey">off</span>{% endif %}
+  </p>
+  <p class="hint" style="margin-bottom:12px">
+    Tesseract cannot read cursive. With a key here, pages it fails on are sent one at a
+    time to Anthropic's API and transcribed. <strong>This is the only feature that sends
+    anything off your computer.</strong> Leave it blank to keep the app fully offline and
+    type handwritten letters in yourself.
+  </p>
+  <div class="field">
+    <label>Anthropic API key</label>
+    <input type="password" name="anthropic_api_key" value="{{ settings.anthropic_api_key }}"
+           placeholder="sk-ant-…" autocomplete="off">
+    <p class="hint">Get one at console.anthropic.com. Costs a fraction of a cent per page.</p>
+  </div>
+  <div class="field">
+    <label>Model</label>
+    <input type="text" name="anthropic_model" value="{{ settings.anthropic_model }}">
+  </div>
+</div>
+
+<button class="btn primary" type="submit">Save settings</button>
+</form>
+{% endblock %}

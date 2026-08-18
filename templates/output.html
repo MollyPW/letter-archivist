@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}PDFs — Letter Archivist{% endblock %}
+{% block content %}
+<h1>Finished volumes</h1>
+<p class="sub">Saved in <code>{{ folder }}</code></p>
+
+{% if not files %}
+  <div class="card"><p class="sub" style="margin:0">No PDFs built yet.
+    Use “Build the archive PDF” on the library page.</p></div>
+{% else %}
+<div class="card">
+  <table>
+    <tr><th>File</th><th>Built</th><th>Size</th><th></th></tr>
+    {% for file in files %}
+    <tr>
+      <td>{{ file.name }}</td>
+      <td>{{ file.when }}</td>
+      <td>{{ file.size_mb }} MB</td>
+      <td><a class="btn small" href="{{ url_for('download', name=file.name) }}">Download</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('build_pdf') }}">
+  <button class="btn primary" type="submit">Build a fresh copy</button>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Working — Letter Archivist{% endblock %}
+{% block content %}
+<h1 id="heading">Working…</h1>
+<div class="card">
+  <p id="message" class="sub" style="margin-bottom:14px">{{ job.message }}</p>
+  <div class="bar"><div id="fill"></div></div>
+  <p id="counter" class="hint" style="margin-top:10px"></p>
+  <div class="row" id="actions" style="margin-top:18px;display:none">
+    <a class="btn" href="{{ url_for('index') }}">Back to the library</a>
+    <a class="btn primary" id="pdfLink" href="{{ url_for('output_list') }}" style="display:none">Get the PDF</a>
+  </div>
+</div>
+<p class="hint">You can leave this page open; it refreshes itself. Long jobs keep running
+if you navigate away.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function poll() {
+  const response = await fetch('{{ url_for("progress_json") }}');
+  const job = await response.json();
+  document.getElementById('message').textContent = job.message || '…';
+  const fill = document.getElementById('fill');
+  if (job.total > 0) {
+    fill.style.width = Math.round((job.done / job.total) * 100) + '%';
+    document.getElementById('counter').textContent = job.done + ' of ' + job.total;
+  } else {
+    fill.style.width = job.running ? '45%' : '100%';
+  }
+  if (!job.running) {
+    document.getElementById('heading').textContent = job.result ? 'Done' : 'Finished';
+    document.getElementById('actions').style.display = 'flex';
+    if (job.kind === 'build' && job.result) {
+      const link = document.getElementById('pdfLink');
+      link.style.display = 'inline-block';
+      document.getElementById('counter').textContent =
+        job.result.letters + ' letters · ' + job.result.sheets + ' sheets · ' +
+        job.result.size_mb + ' MB';
+    }
+    return;
+  }
+  setTimeout(poll, 900);
+}
+poll();
+</script>
+{% endblock %}

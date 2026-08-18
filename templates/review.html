@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Review — Letter Archivist{% endblock %}
+{% block content %}
+<h1>Sheets worth a second look</h1>
+<p class="sub">Anything the machine was unsure of, could not read, or has not read yet.
+Open the letter, compare the text with the image, correct it, and save — that marks it checked.</p>
+
+{% if not queue %}
+  <div class="card"><p class="sub" style="margin:0">Nothing waiting. Every sheet has been read and checked.</p></div>
+{% else %}
+<div class="card">
+  <table>
+    <tr><th>Date</th><th>Letter</th><th>Sheet</th><th>Why</th><th></th></tr>
+    {% for item in queue %}
+    <tr>
+      <td>{{ item.date_label }}</td>
+      <td>{{ item.letter.sender or '—' }} → {{ item.letter.recipient or '—' }}</td>
+      <td>{{ item.page.seq }}</td>
+      <td>
+        {% if not item.page.ocr_text %}<span class="pill grey">no text yet</span>
+        {% elif item.page.ocr_status == 'failed' %}<span class="pill warn">recognition failed</span>
+        {% elif item.page.ocr_engine == 'claude' %}<span class="pill warn">handwriting — verify</span>
+        {% else %}<span class="pill warn">low confidence {{ item.page.ocr_confidence }}%</span>{% endif %}
+      </td>
+      <td><a class="btn small" href="{{ url_for('letter_view', letter_id=item.letter.id) }}#page-{{ item.page.id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

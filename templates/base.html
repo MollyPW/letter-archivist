@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Letter Archivist{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
+<link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}">
+    <span class="mark">✉</span>
+    <span>Letter Archivist</span>
+  </a>
+  <nav>
+    <a href="{{ url_for('index') }}">Library</a>
+    <a href="{{ url_for('catalogue') }}">Catalogue</a>
+    <a href="{{ url_for('review') }}">Review</a>
+    <a href="{{ url_for('output_list') }}">PDFs</a>
+    <a href="{{ url_for('settings_view') }}">Settings</a>
+  </nav>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="foot">
+  Everything stays on this computer. Originals are never altered.
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

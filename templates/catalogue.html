@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Catalogue — Letter Archivist{% endblock %}
+{% block content %}
+<div class="wide" style="margin:0 auto">
+
+<h1>Catalogue</h1>
+<p class="sub">Every letter on one page. Type straight down the columns —
+this is the screen for working through a pile of envelopes with the postmarks
+in front of you. Nothing is saved until you press Save.</p>
+
+<div class="card">
+  <div class="row">
+    <span class="hint"><strong>Dates:</strong> type them however you like —
+      <code>12 March 1944</code>, <code>March 1944</code>, <code>1944</code>,
+      <code>3/12/44</code>, <code>1944-03-12</code>. What you type decides how
+      exact the date is: a bare year stays a year and is never printed as a day.</span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <a class="btn small" href="{{ url_for('catalogue', order='date') }}">Order by date</a>
+    <a class="btn small" href="{{ url_for('catalogue', order='added') }}">Order by when added</a>
+    <div class="spacer"></div>
+    <a class="btn small" href="{{ url_for('catalogue_template') }}">Download as a spreadsheet</a>
+    <form method="post" action="{{ url_for('catalogue_import') }}"
+          enctype="multipart/form-data" class="row">
+      <input type="file" name="csv" accept=".csv,text/csv" style="width:auto">
+      <button class="btn small" type="submit">Import a filled-in spreadsheet</button>
+    </form>
+  </div>
+  <p class="hint" style="margin-top:8px">
+    The spreadsheet route is for when you already keep a list somewhere else.
+    Download the template, fill in the columns, import it back — rows are matched
+    to letters by the image filename.
+  </p>
+</div>
+
+{% if not rows %}
+  <div class="card"><p class="sub" style="margin:0">No letters yet.</p></div>
+{% else %}
+<form method="post" action="{{ url_for('catalogue', order=order) }}">
+<div class="card" style="overflow-x:auto">
+  <table class="catalogue">
+    <tr>
+      <th style="width:52px"></th>
+      <th style="min-width:150px">Date</th>
+      <th style="min-width:150px">Where the date comes from</th>
+      <th style="min-width:170px">Postmark, as it reads</th>
+      <th style="min-width:120px">From</th>
+      <th style="min-width:120px">To</th>
+      <th style="min-width:140px">Written at</th>
+      <th></th>
+    </tr>
+    {% for row in rows %}
+    <tr>
+      <td>
+        {% if row.thumb %}
+          <img class="mini" src="{{ url_for('img_thumb', name=row.thumb) }}"
+               alt="" title="{{ row.sheets }} sheet(s)">
+        {% endif %}
+      </td>
+      <td><input type="text" name="date_{{ row.letter.id }}" value="{{ row.typed }}"
+                 placeholder="12 March 1944" class="date-cell"></td>
+      <td>
+        <select name="basis_{{ row.letter.id }}">
+          <option value="">— not recorded —</option>
+          {% for value, label in basis_choices %}
+            <option value="{{ value }}" {{ 'selected' if row.letter.date_basis == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </td>
+      <td><input type="text" name="postmark_{{ row.letter.id }}"
+                 value="{{ row.letter.postmark }}"
+                 placeholder="CAMP SHELBY MISS · MAR 13 1944"></td>
+      <td><input type="text" name="sender_{{ row.letter.id }}" value="{{ row.letter.sender }}"></td>
+      <td><input type="text" name="recipient_{{ row.letter.id }}" value="{{ row.letter.recipient }}"></td>
+      <td><input type="text" name="place_{{ row.letter.id }}" value="{{ row.letter.place }}"></td>
+      <td><a class="btn small" href="{{ url_for('letter_view', letter_id=row.letter.id) }}">Open</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="row" style="position:sticky;bottom:0;background:var(--paper);
+     padding:12px 0;border-top:1px solid var(--rule)">
+  <button class="btn primary" type="submit">Save the catalogue</button>
+  <span class="hint">{{ rows|length }} letters</span>
+  <div class="spacer"></div>
+  <span class="hint">Tip: fill the first row, then use
+    <strong>Fill down</strong> to copy a column into every row below it.</span>
+</div>
+
+<div class="card">
+  <h3>Fill down</h3>
+  <p class="hint" style="margin-bottom:10px">Copies the value in the first row
+    into every row beneath it. Useful when a whole batch is from the same person,
+    the same place, or the same source of date.</p>
+  <div class="row">
+    <button class="btn small" type="button" data-fill="basis">Where the date comes from</button>
+    <button class="btn small" type="button" data-fill="sender">From</button>
+    <button class="btn small" type="button" data-fill="recipient">To</button>
+    <button class="btn small" type="button" data-fill="place">Written at</button>
+  </div>
+</div>
+</form>
+{% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Typing forty rows and then clicking away would lose the lot.
+(function guardUnsavedWork() {
+  const form = document.querySelector('form[action*="catalogue"]:not([action*="import"])');
+  if (!form) return;
+  let dirty = false;
+  form.addEventListener('input', () => { dirty = true; });
+  form.addEventListener('submit', () => { dirty = false; });
+  window.addEventListener('beforeunload', event => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+})();
+
+document.querySelectorAll('[data-fill]').forEach(button => {
+  button.addEventListener('click', () => {
+    const prefix = button.dataset.fill + '_';
+    const cells = [...document.querySelectorAll(`[name^="${prefix}"]`)];
+    if (cells.length < 2) return;
+    const value = cells[0].value;
+    if (!value) {
+      alert('Put a value in the first row, then press this.');
+      return;
+    }
+    cells.slice(1).forEach(cell => { cell.value = value; });
+  });
+});
+
+// Enter moves down the column rather than submitting the whole form,
+// which is how a spreadsheet behaves and how typing a stack of dates feels.
+document.querySelectorAll('.catalogue input[type=text]').forEach(input => {
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const prefix = input.name.replace(/\d+$/, '');
+    const column = [...document.querySelectorAll(`[name^="${prefix}"]`)];
+    const next = column[column.indexOf(input) + 1];
+    if (next) { next.focus(); next.select(); }
+  });
+});
+</script>
+{% endblock %}

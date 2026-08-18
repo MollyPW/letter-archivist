@@ -1,0 +1,10 @@
+{
+  "archive_dir": "C:\\Users\\purce\\Documents\\LetterArchive",
+  "tesseract_path": "",
+  "anthropic_api_key": "",
+  "anthropic_model": "claude-sonnet-4-5",
+  "collection_title": "Family Letters",
+  "collection_subtitle": "",
+  "compiled_by": "Me",
+  "handwriting_confidence_threshold": 70
+}

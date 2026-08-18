@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1>{{ settings.collection_title or "Family Letters" }}</h1>
+<p class="sub">Archive folder: <code>{{ archive_dir }}</code></p>
+
+<div class="card">
+  <div class="stats">
+    <div class="stat"><span class="n">{{ stats.letters }}</span><span class="l">Letters</span></div>
+    <div class="stat"><span class="n">{{ stats.pages }}</span><span class="l">Sheets</span></div>
+    <div class="stat"><span class="n">{{ stats.ocr_pending }}</span><span class="l">Not yet read</span></div>
+    <div class="stat"><span class="n">{{ stats.needs_review }}</span><span class="l">Need checking</span></div>
+    <div class="stat"><span class="n">{{ stats.undated }}</span><span class="l">Undated</span></div>
+  </div>
+  <div class="row" style="margin-top:18px">
+    <a class="btn" href="{{ url_for('run_all_ocr', scope='pending', engine='auto') }}">Read all unread sheets</a>
+    <a class="btn" href="{{ url_for('catalogue') }}">Type in dates and names ({{ stats.undated }} undated)</a>
+    <a class="btn" href="{{ url_for('review') }}">Check flagged sheets ({{ stats.needs_review }})</a>
+    <div class="spacer"></div>
+    <form method="post" action="{{ url_for('build_pdf') }}">
+      <button class="btn primary" type="submit">Build the archive PDF</button>
+    </form>
+  </div>
+  {% if unfinished %}
+    <form method="post" action="{{ url_for('finish_cleanup') }}" style="margin-top:12px">
+      <p class="hint" style="color:var(--warn);margin-bottom:8px">
+        {{ unfinished }} image{{ '' if unfinished == 1 else 's' }} were added but never
+        finished being cleaned up — the window was probably closed part-way through.
+        The originals are safe.
+      </p>
+      <button class="btn" type="submit">Finish cleaning them up</button>
+    </form>
+  {% endif %}
+  {% if not tesseract %}
+    <p class="hint" style="color:var(--warn);margin-top:12px">
+      Tesseract was not found, so typed pages cannot be read yet.
+      See INSTRUCTIONS.txt, step 2, then set the path in Settings.
+    </p>
+  {% endif %}
+  {% if not claude %}
+    <p class="hint" style="margin-top:6px">
+      Handwriting recognition is off. Add an Anthropic API key in Settings to turn it on,
+      or type transcriptions in by hand.
+    </p>
+  {% endif %}
+</div>
+
+<h2>Add letters</h2>
+<div class="card">
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" id="uploadForm">
+    <div class="dropzone" id="dropzone">
+      <p style="margin:0 0 10px"><strong>Drop photographs or scans here</strong></p>
+      <p style="margin:0 0 12px;font-size:13px">or</p>
+      <input type="file" name="files" id="fileInput" multiple accept="image/*,.tif,.tiff,.heic">
+      <p id="fileCount" class="hint"></p>
+    </div>
+
+    <div class="grid cols-3" style="margin-top:16px">
+      <div class="field">
+        <label>How should these be grouped?</label>
+        <select name="grouping">
+          <option value="one_per_letter">Each image is a separate letter</option>
+          <option value="all_one_letter">All of these images are one letter</option>
+        </select>
+        <p class="hint">For a multi-sheet letter, upload its sheets together with the second option.</p>
+      </div>
+      <div class="field">
+        <label>Image cleanup</label>
+        <select name="tone">
+          <option value="auto">Gentle (recommended)</option>
+          <option value="strong">Strong — for faint pencil</option>
+          <option value="none">None — keep as shot</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Page detection</label>
+        <label style="text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--ink)">
+          <input type="checkbox" name="auto_crop" checked style="width:auto"> Find and straighten the sheet
+        </label>
+        <p class="hint">Leave on for phone photos. Turn off for flatbed scans that are already cropped.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" type="submit">Add to archive</button>
+      <button class="btn" type="submit" name="then" value="ocr">Add and read the text</button>
+      <span class="hint" id="uploadStatus"></span>
+    </div>
+    <p class="hint" style="margin-top:10px">Fifty or so at a time is comfortable.
+      You will get a progress bar while they are cleaned up.</p>
+  </form>
+</div>
+
+<h2>The collection <span class="hint" style="font-size:13px">({{ rows|length }} letters, oldest first)</span></h2>
+
+{% if not rows %}
+  <div class="card"><p class="sub" style="margin:0">Nothing here yet. Add some images above.</p></div>
+{% else %}
+<form method="post" action="{{ url_for('merge_letters') }}">
+  <ul class="letters">
+  {% for row in rows %}
+    <li>
+      <input type="checkbox" name="letter_ids" value="{{ row.letter.id }}" title="Select to join with another letter">
+      {% if row.pages and row.pages[0].thumb_file %}
+        <img src="{{ url_for('img_thumb', name=row.pages[0].thumb_file) }}" alt="">
+      {% endif %}
+      <div class="meta">
+        <div class="date">{{ row.date_label }}
+          {% if row.basis_label %}<span class="pill grey">{{ row.basis_label }}</span>{% endif %}
+        </div>
+        <div class="who">
+          {{ row.letter.sender or '—' }} → {{ row.letter.recipient or '—' }}
+          · {{ row.pages|length }} sheet{{ '' if row.pages|length == 1 else 's' }}
+          {% if row.letter.place %} · {{ row.letter.place }}{% endif %}
+        </div>
+      </div>
+      <div class="row">
+        {% if row.no_text %}<span class="pill warn">{{ row.no_text }} without text</span>
+        {% elif row.needs_review %}<span class="pill warn">{{ row.needs_review }} to check</span>
+        {% else %}<span class="pill ok">ready</span>{% endif %}
+      </div>
+      <a class="open" href="{{ url_for('letter_view', letter_id=row.letter.id) }}">Open →</a>
+    </li>
+  {% endfor %}
+  </ul>
+  <button class="btn small" type="submit">Join selected letters into one</button>
+  <span class="hint">Use this when sheets of the same letter were added separately.</span>
+</form>
+{% endif %}
+
+<h2>Export the raw data</h2>
+<div class="card">
+  <p class="sub" style="margin-bottom:12px">Plain files, so the archive survives this app.</p>
+  <div class="row">
+    <a class="btn small" href="{{ url_for('export_text') }}">All transcriptions (.txt)</a>
+    <a class="btn small" href="{{ url_for('export_csv') }}">Catalogue (.csv)</a>
+    <a class="btn small" href="{{ url_for('export_json') }}">Everything (.json)</a>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const fileCount = document.getElementById('fileCount');
+
+function announce() {
+  const n = fileInput.files.length;
+  fileCount.textContent = n ? `${n} image${n === 1 ? '' : 's'} ready to add.` : '';
+}
+fileInput.addEventListener('change', announce);
+
+['dragenter', 'dragover'].forEach(name =>
+  dropzone.addEventListener(name, event => {
+    event.preventDefault(); dropzone.classList.add('hot');
+  }));
+['dragleave', 'drop'].forEach(name =>
+  dropzone.addEventListener(name, event => {
+    event.preventDefault(); dropzone.classList.remove('hot');
+  }));
+dropzone.addEventListener('drop', event => {
+  fileInput.files = event.dataTransfer.files;
+  announce();
+});
+
+// Sending the files takes a moment for a big batch. Say so, and make it
+// impossible to submit the same batch twice by double-clicking.
+document.getElementById('uploadForm').addEventListener('submit', event => {
+  if (!fileInput.files.length) {
+    event.preventDefault();
+    document.getElementById('uploadStatus').textContent = 'Choose some images first.';
+    return;
+  }
+  const count = fileInput.files.length;
+  document.getElementById('uploadStatus').textContent =
+    `Sending ${count} image${count === 1 ? '' : 's'}… leave this page open.`;
+  // Disable AFTER the browser has collected the form data -- a button
+  // disabled during submit does not send its own name, which would lose
+  // the "and read the text" choice.
+  setTimeout(() => {
+    document.querySelectorAll('#uploadForm button').forEach(button => {
+      button.disabled = true;
+    });
+  }, 0);
+});
+</script>
+{% endblock %}
